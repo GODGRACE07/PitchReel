@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Build and deployment output
+dist/
+.wrangler/
+coverage/
+.next/
+
+# Local secrets and environment files: never publish these
+.env*
+.dev.vars
+.dev.vars.*
+wrangler-secrets.tmp
+.npmrc
+
+# Logs and local test output
+*.log
+test-output/
+playwright-report/
+test-results/
+
+# Local recovery and editor backup files
+recovery-backup*/
+repair-backup*/
+**/*backup*
+**/*.bak
+**/*.old
+
+# Generated media and archives
+*.mp4
+*.webm
+*.mp3
+*.wav
+*.mov
+*.m4a
+*.zip
+
+# OS/editor files and private keys
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.ssh/

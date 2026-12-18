@@ -1,0 +1,51 @@
+name = "pitchreel"
+main = "cloudflare/worker.ts"
+compatibility_date = "2026-12-15"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[browser]
+binding = "BROWSER"
+
+# Per-location request limits. Cloudflare documents these as approximate
+# guardrails, not strict account-wide billing or daily browser quotas.
+[[ratelimits]]
+name = "API_LIMITER"
+namespace_id = "71001"
+[ratelimits.simple]
+limit = 40
+period = 60
+
+[[ratelimits]]
+name = "CAPTURE_LIMITER"
+namespace_id = "71002"
+[ratelimits.simple]
+limit = 2
+period = 60
+
+[[ratelimits]]
+name = "TTS_LIMITER"
+namespace_id = "71003"
+[ratelimits.simple]
+limit = 3
+period = 60
+
+[ai]
+binding = "AI"
+remote = true
+
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "UsageQuota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UsageQuota"]
+
+[secrets]
+required = ["SPEECHIFY_API_KEY"]

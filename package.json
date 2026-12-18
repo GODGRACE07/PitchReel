@@ -1,0 +1,49 @@
+{
+  "name": "pitchreel",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --host 0.0.0.0",
+    "api": "node server/index.mjs",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc -b --pretty && tsc -p tsconfig.worker.json --noEmit",
+    "deploy:cloudflare": "npm run build && wrangler deploy --secrets-file .dev.vars",
+    "cf:dev": "npm run build && wrangler dev",
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:groq": "node scripts/test-groq.mjs",
+    "dev:worker": "wrangler dev --port 8787 --ip 127.0.0.1",
+    "test:integrations": "node scripts/test-integrations.mjs",
+    "test:browser": "node scripts/test-browser.mjs",
+    "test:media": "node scripts/test-media.mjs",
+    "test:worker": "node scripts/test-worker.mjs"
+  },
+  "dependencies": {
+    "@cloudflare/puppeteer": "^2.0.0",
+    "ffmpeg-static": "5.3.0",
+    "lucide-react": "^0.577.0",
+    "motion": "^12.23.24",
+    "playwright": "1.66.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.0.0",
+    "typescript": "^5.8.3",
+    "vite": "8.4.2",
+    "wrangler": "^4.50.0"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261208.1": true
+  }
+}
