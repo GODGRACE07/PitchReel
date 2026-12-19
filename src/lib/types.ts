@@ -5,6 +5,8 @@ export type Capture = {
   description?: string;
 };
 
+export type RepositoryVisualAsset = { path: string; url: string; size: number };
+export type LiveSiteImage = { url: string; alt: string; width: number; height: number };
 export type Project = {
   repoUrl: string;
   siteUrl: string;
@@ -16,6 +18,8 @@ export type Project = {
   audience?: string;
   features: string[];
   technologies?: string[];
+  visualAssets?: RepositoryVisualAsset[];
+  siteImages?: LiveSiteImage[];
   screenshots: Capture[];
   script: string;
   openingTitle?: string;

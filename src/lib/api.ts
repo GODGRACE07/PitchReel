@@ -49,7 +49,7 @@ export async function analyzeProject(input: {
 export async function captureSite(input: {
   siteUrl: string;
   paths?: string[];
-}): Promise<{ screenshots: Project['screenshots']; warning?: string; siteNotes?: string[] }> {
+}): Promise<{ screenshots: Project['screenshots']; siteImages?: NonNullable<Project['siteImages']>; warning?: string; siteNotes?: string[] }> {
   return request('/capture', input);
 }
 
