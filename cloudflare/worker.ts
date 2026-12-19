@@ -13,6 +13,7 @@ interface Env {
   AI?: AiBinding;
   USAGE: UsageBinding;
   SPEECHIFY_API_KEY?: string;
+  GITHUB_TOKEN?: string;
   GEMINI_API_KEY?: string;
   GEMINI_TEXT_MODEL?: string;
   GEMINI_TTS_MODEL?: string;
@@ -75,10 +76,18 @@ function readmeFacts(readme: string) {
   const summary = cleanMarkdown(readme).split(/\n\s*\n/).find(part => part.length > 60 && !/^(installation|requirements|usage)/i.test(part)) || '';
   return { features, problem, summary };
 }
-async function github(url: string) {
-  const response = await fetch(url, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'PitchReel/1.0', 'x-github-api-version': '2022-11-28' } });
+async function github(url: string, env: Env) {
+  const headers = new Headers({ accept: 'application/vnd.github+json', 'user-agent': 'PitchReel/1.0', 'x-github-api-version': '2022-11-28' });
+  if (env.GITHUB_TOKEN) headers.set('authorization', `Bearer ${env.GITHUB_TOKEN}`);
+  const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
   if (!response.ok) {
-    if (response.status === 403 || response.status === 429) throw new Error('GitHub API rate limit reached. Wait a little and try again.');
+    const exhausted = response.status === 429 || (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0');
+    if (exhausted) {
+      const reset = Number(response.headers.get('x-ratelimit-reset') || 0);
+      const resetUtc = reset > 0 ? new Date(reset * 1000).toISOString() : 'the next GitHub reset window';
+      throw new Error(`GitHub API rate limit reached. Reset: ${resetUtc}. Configure GITHUB_TOKEN as a Cloudflare Worker secret for authenticated public-repository access.`);
+    }
+    if (response.status === 403) throw new Error('GitHub denied this request (HTTP 403). Check repository visibility and token validity.');
     throw new Error(`GitHub returned ${response.status}. Ensure the repository is public and the URL is correct.`);
   }
   return response.json();
@@ -168,10 +177,10 @@ async function generateTextWithFallback(prompt: string, env: Env, maxCompletionT
   }
   return { text: null, provider: 'Rules-based', fallbackUsed: false, failures };
 }
-async function repoSourceEvidence(owner: string, repo: string, branchValue: string) {
+async function repoSourceEvidence(owner: string, repo: string, branchValue: string, env: Env) {
   const branch = branchValue || 'main';
   const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-  const tree = await github(`${base}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+  const tree = await github(`${base}/git/trees/${encodeURIComponent(branch)}?recursive=1`, env);
   const entries = Array.isArray(tree?.tree) ? tree.tree : [];
   const blocked = /(^|\/)(node_modules|vendor|dist|build|coverage|\.next|\.git|\.vercel|\.wrangler)(\/|$)/i;
   const secretPath = /(^|\/)(\.env(?:\.|$)|secrets?\/|credentials?(?:\.|$)|private[_-]?key|id_rsa|service[-_]?account|\.npmrc$|\.pypirc$|\.netrc$|[^/]+\.(?:pem|key|p12|pfx|keystore)$)/i;
@@ -222,9 +231,9 @@ async function repoSourceEvidence(owner: string, repo: string, branchValue: stri
 async function analyze(input: Record<string, any>, env: Env) {
   const { owner, repo } = parseRepo(String(input.repoUrl || ''));
   const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-  const meta = await github(base);
+  const meta = await github(base, env);
   const [readmeResult, languagesResult, sourceResult] = await Promise.allSettled([
-    github(`${base}/readme`), github(`${base}/languages`), repoSourceEvidence(owner, repo, String(meta.default_branch || 'main')),
+    github(`${base}/readme`, env), github(`${base}/languages`, env), repoSourceEvidence(owner, repo, String(meta.default_branch || 'main'), env),
   ]);
   let readme = '';
   if (readmeResult.status === 'fulfilled' && readmeResult.value.encoding === 'base64' && readmeResult.value.content) readme = decodeBase64Utf8(readmeResult.value.content);
